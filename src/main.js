@@ -10,26 +10,10 @@ const defaultData = {
 const SAVE_KEY = "primeCrashSave";
 
 const modeDirections = {
-  0: [
-    "Please select the mode you play.",
-    "",
-    "",
-  ],
-  1: [
-    "As level increases, flowed numbers become complex.",
-    "This is for players who are good at calculation.",
-    "",
-  ],
-  2: [
-    "As level increases, numbers flow faster.",
-    "This is for players who can calculate quickly.",
-    "",
-  ],
-  3: [
-    "As level increases, both the complexity and speed of flowed numbers change.",
-    "This mode is the hardest of the three.",
-    "I am waiting for skillful and challenging players.",
-  ],
+  0: ["Choose a mode to begin."],
+  1: ["Factor larger, more complex numbers as you level up."],
+  2: ["The numbers stay simple, but the meteors get faster."],
+  3: ["Tackle a mix of fast meteors and challenging numbers."],
 };
 
 const screens = {
@@ -91,6 +75,12 @@ async function init() {
 }
 
 function bindEvents() {
+  const guide = document.querySelector("#guide");
+  document.querySelector("#helpButton").addEventListener("click", () => guide.showModal());
+  guide.querySelector("button").addEventListener("click", () => guide.close());
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !elements.resetDialog.classList.contains("hidden")) hideResetDialog();
+  });
   window.addEventListener("pointerdown", unlockAudioOnce, { once: true });
   window.addEventListener("keydown", unlockAudioOnce, { once: true });
   window.addEventListener("resize", updateModeScreen);
@@ -246,9 +236,9 @@ function updateModeScreen() {
   updateModeSelectButtonPosition();
 
   const directions = modeDirections[activeMode] || modeDirections[0];
-  elements.modeDirection1.textContent = directions[0];
-  elements.modeDirection2.textContent = directions[1];
-  elements.modeDirection3.textContent = directions[2];
+  elements.modeDirection1.textContent = directions[0] ?? "";
+  elements.modeDirection2.textContent = directions[1] ?? "";
+  elements.modeDirection3.textContent = directions[2] ?? "";
 }
 
 function updateModeSelectButtonPosition() {
@@ -281,17 +271,22 @@ function isMobileLandscape() {
 }
 
 function updateLevelScreen() {
+  document.querySelector("#chosenMode").textContent = modeName(selectedMode);
+  document.querySelector('[data-level-step="-1"]').setAttribute("aria-disabled", initialLevel <= 1);
+  document.querySelector('[data-level-step="1"]').setAttribute("aria-disabled", initialLevel >= data[selectedMode].level);
   elements.initialLevel.value = initialLevel;
   elements.initialLevel.textContent = initialLevel;
 }
 
 function showResetDialog() {
   elements.resetDialog.classList.remove("hidden");
+  screens.start.inert = true;
   elements.resetNoButton.focus();
 }
 
 function hideResetDialog() {
   elements.resetDialog.classList.add("hidden");
+  screens.start.inert = false;
   elements.resetButton.focus();
 }
 
@@ -330,7 +325,12 @@ function handleGameEnd(result) {
   showScreen("result");
 }
 
+function modeName(mode) {
+  return document.querySelector('[data-mode="' + mode + '"] .mode-title').textContent + " mode";
+}
+
 function updateResultScreen() {
+  document.querySelector("#resultMode").textContent = modeName(lastResult.mode);
   elements.resultScore.textContent = lastResult.score;
   elements.resultLevel.textContent = lastResult.level;
   elements.historyList.innerHTML = "";
@@ -339,7 +339,7 @@ function updateResultScreen() {
   const scores = data[lastResult.mode].score;
   scores.forEach((score, index) => {
     const item = document.createElement("li");
-    item.textContent = `No.${index + 1}: ${score} points`;
+    item.textContent = String(score);
     if (!markedNew && score === lastResult.score) {
       const marker = document.createElement("span");
       marker.className = "new-score";
