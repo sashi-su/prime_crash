@@ -1,110 +1,104 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>prime crash</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <div class="portrait-warning">
-      <div>
-        <h1>prime crash</h1>
-        <p>Please play in landscape mode when playing this game on your mobile phone.</p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b27">
+  <title>Prime Crash</title>
+  <link rel="icon" href="art/meteor.png">
+  <link rel="preload" href="art/orbit.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="portrait-warning">
+    <img src="art/logo.png" alt="Prime Crash">
+    <p>Rotate your phone to play in landscape.</p>
+  </div>
+  <main id="app">
+    <section id="startScreen" class="screen">
+      <div class="sky" aria-hidden="true">
+        <span class="drifter meteor">42</span><span class="drifter meteor second">57</span>
+        <span class="drifter chip">7</span><span class="drifter chip second">3</span>
+        <i class="glint"></i><i class="glint"></i><i class="glint"></i>
+      </div>
+      <div class="start-panel">
+        <h1><img src="art/logo.png" alt="Prime Crash"></h1>
+        <button class="primary" id="titleStartButton"><i class="play"></i>START</button>
+        <button id="helpButton"><svg viewBox="0 0 16 16"><path d="M2 3h5v1h2V3h5v1h2v10h-2v-1H9v1H7v-1H2v1H0V4h2zm0 2v6h5V5zm7 0v6h5V5z"/></svg>How to play</button>
+      </div>
+      <label class="music-toggle">
+        <svg viewBox="0 0 16 16"><path d="M5 3h4V2h6v10h-1v1h-3v-1h-1v-2h1V9h2V5H9v1H7v8H6v1H2v-1H1v-3h1v-1h3z"/></svg>
+        Music <input id="musicToggle" type="checkbox" checked>
+      </label>
+      <button id="resetButton">
+        <svg viewBox="0 0 16 16"><path d="M1 1h2v3h1V3h2V2h6v1h2v2h1v7h-1v2h-2v1H6v-1H4v-2H3v-2h2v1h1v1h1v1h4v-1h1v-1h1V6h-1V5h-1V4H7v1H5v1h3v2H1z"/></svg>
+        Reset
+      </button>
+    </section>
+    <section id="modeScreen" class="screen stage hidden">
+      <button class="close-button" data-action="back-to-start" aria-label="Back to title">X</button>
+      <h1>Select mode</h1>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="1">
+          <span class="emblem">42</span><span class="mode-title">Complex</span>
+          <span>Best score <strong data-best-score="1">0</strong></span>
+          <span>Max level <strong data-max-level="1">1</strong></span>
+        </button>
+        <button class="mode-card" data-mode="2">
+          <span class="emblem">13</span><span class="mode-title">Speed</span>
+          <span>Best score <strong data-best-score="2">0</strong></span>
+          <span>Max level <strong data-max-level="2">1</strong></span>
+        </button>
+        <button class="mode-card" data-mode="3">
+          <span class="emblem">57</span><span class="mode-title">Mixed</span>
+          <span>Best score <strong data-best-score="3">0</strong></span>
+          <span>Max level <strong data-max-level="3">1</strong></span>
+        </button>
+      </div>
+      <button id="modeSelectButton" class="primary hidden">Select</button>
+      <div class="direction-box"><p id="modeDirection1"></p><p id="modeDirection2"></p><p id="modeDirection3"></p></div>
+    </section>
+    <section id="levelScreen" class="screen stage hidden">
+      <button class="close-button" data-action="back-to-mode" aria-label="Back to modes">X</button>
+      <div class="level-panel">
+        <p id="chosenMode"></p>
+        <h1>Start level</h1>
+        <div class="level-picker">
+          <button data-level-step="-1" aria-label="Lower level"><i class="play"></i></button>
+          <output id="initialLevel">1</output>
+          <button data-level-step="1" aria-label="Raise level"><i class="play"></i></button>
+        </div>
+        <button id="startButton" class="primary"><i class="play"></i>Start</button>
+      </div>
+      <div class="direction-box"><p>Start at level 1 to unlock higher levels.</p><p>Your score is saved from any starting level.</p></div>
+    </section>
+    <section id="gameScreen" class="screen hidden">
+      <canvas id="gameCanvas" aria-label="Prime Crash, four lanes"></canvas>
+    </section>
+    <section id="resultScreen" class="screen stage hidden">
+      <h1>Game over</h1>
+      <div class="result-layout">
+        <div><h2 id="resultMode"></h2><p>Score<strong id="resultScore">0</strong></p><p>Level<strong id="resultLevel">1</strong></p></div>
+        <div class="history-box"><h2>Top scores</h2><ol id="historyList"></ol></div>
+      </div>
+      <button id="okButton" class="primary">OK</button>
+    </section>
+    <div id="resetDialog" class="reset-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle">
+      <div class="panel"><h2 id="resetDialogTitle">Delete save data?</h2>
+        <p>This clears all scores and unlocked levels.</p>
+        <div class="actions"><button id="resetYesButton">Yes</button><button id="resetNoButton" class="primary">No</button></div>
       </div>
     </div>
-
-    <main id="app" class="app">
-      <section id="startScreen" class="screen stage start-screen">
-        <div class="start-panel">
-          <h1>Prime Crash</h1>
-          <button id="titleStartButton" class="title-start-button" type="button">START</button>
-        </div>
-        <div class="title-options">
-          <label class="music-toggle">
-            <input id="musicToggle" type="checkbox" checked>
-            <span>MUSIC</span>
-          </label>
-          <button id="resetButton" class="reset-save-button" type="button">RESET</button>
-        </div>
-      </section>
-
-      <section id="modeScreen" class="screen stage hidden">
-        <button class="close-button" type="button" data-action="back-to-start">X</button>
-        <div class="mode-grid">
-          <button class="mode-card" type="button" data-mode="1">
-            <span class="mode-title">Complex Mode</span>
-            <span>Best Score: <strong data-best-score="1">0</strong></span>
-            <span>Max Level: <strong data-max-level="1">1</strong></span>
-          </button>
-          <button class="mode-card" type="button" data-mode="2">
-            <span class="mode-title">Speed Mode</span>
-            <span>Best Score: <strong data-best-score="2">0</strong></span>
-            <span>Max Level: <strong data-max-level="2">1</strong></span>
-          </button>
-          <button class="mode-card" type="button" data-mode="3">
-            <span class="mode-title">Mixed Mode</span>
-            <span>Best Score: <strong data-best-score="3">0</strong></span>
-            <span>Max Level: <strong data-max-level="3">1</strong></span>
-          </button>
-        </div>
-        <button id="modeSelectButton" class="mode-select-button hidden" type="button">Select</button>
-        <div class="direction-box">
-          <p id="modeDirection1">Please select the mode you play.</p>
-          <p id="modeDirection2"></p>
-          <p id="modeDirection3"></p>
-        </div>
-      </section>
-
-      <section id="levelScreen" class="screen stage hidden">
-        <button class="close-button" type="button" data-action="back-to-mode">X</button>
-        <div class="level-panel">
-          <h1>You start with level:</h1>
-          <div class="level-picker">
-            <button class="triangle-button" type="button" data-level-step="-1" aria-label="Lower level"></button>
-            <output id="initialLevel">1</output>
-            <button class="triangle-button right" type="button" data-level-step="1" aria-label="Raise level"></button>
-          </div>
-          <button id="startButton" class="start-button" type="button">Start</button>
-        </div>
-        <div class="direction-box">
-          <p>Select the initial level.</p>
-          <p>If you don't begin with level 1,</p>
-          <p>the score will be saved but the final reached level will NOT.</p>
-        </div>
-      </section>
-
-      <section id="gameScreen" class="screen game-screen hidden">
-        <canvas id="gameCanvas" aria-label="prime crash game"></canvas>
-      </section>
-
-      <section id="resultScreen" class="screen stage hidden">
-        <div class="result-layout">
-          <div>
-            <h1>Game Over!</h1>
-            <p class="result-line">Score: <strong id="resultScore">0</strong> points</p>
-            <p class="result-line">Level: <strong id="resultLevel">1</strong></p>
-          </div>
-          <div class="history-box">
-            <h2>History:</h2>
-            <ol id="historyList"></ol>
-          </div>
-        </div>
-        <button id="okButton" class="ok-button" type="button">OK</button>
-      </section>
-
-      <div id="resetDialog" class="reset-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle">
-        <div class="reset-dialog-panel">
-          <p id="resetDialogTitle">Delete save data?</p>
-          <div class="reset-dialog-actions">
-            <button id="resetYesButton" type="button">YES</button>
-            <button id="resetNoButton" type="button">NO</button>
-          </div>
-        </div>
-      </div>
-
-    </main>
-
-    <script type="module" src="src/main.js"></script>
-  </body>
+    <dialog id="guide" class="panel">
+      <button class="close-button" aria-label="Close instructions">X</button>
+      <h2>How to play</h2>
+      <div class="example"><b>42</b> ÷ <b>7</b> = <b>6</b></div>
+      <p>Pick a factor, then tap a lane or drag the factor into it. Divide each meteor down to 1 before it reaches the right edge.</p>
+      <p>Use <strong>is prime</strong> to clear a prime number. A wrong hit or a missed meteor costs one life. Chain hits within two seconds for more points.</p>
+      <p class="keys"><kbd>2</kbd> <kbd>3</kbd> <kbd>5</kbd> <kbd>7</kbd> <kbd>11</kbd> <kbd>13</kbd> Factor &nbsp; <kbd>0</kbd> Prime<br>
+      <kbd>↑ ↓</kbd> Lane &nbsp; <kbd>Enter</kbd> Fire &nbsp; <kbd>Del</kbd> Clear shots &nbsp; <kbd>Esc</kbd> End</p>
+    </dialog>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
 </html>
