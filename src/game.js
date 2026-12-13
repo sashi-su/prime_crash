@@ -1,3 +1,4 @@
+import { render } from "./renderer.js";
 import {
   Square,
   ScoreFloat,
@@ -8,12 +9,6 @@ import {
   pointForCombo,
   resetLaneMemory,
 } from "./objects.js";
-
-const MODE_NAMES = {
-  1: "Complex mode",
-  2: "Speed mode",
-  3: "Mixed mode",
-};
 
 const COMPLEX_COOLDOWN = {
   1: 200,
@@ -39,16 +34,6 @@ const SPEED_COOLDOWN = {
   8: 53.33,
   9: 36.67,
   10: 20.00,
-};
-
-const COLORS = {
-  surface: "#fbfbf8",
-  raised: "#ffffff",
-  ink: "#1f2933",
-  hover: "#e8eef3",
-  active: "#d9e2ea",
-  circle: "#d83a3a",
-  square: "#2563eb",
 };
 
 export class PrimeCrashGame {
@@ -153,7 +138,7 @@ export class PrimeCrashGame {
   resizeCanvas() {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    const mobile = rect.width < 950 && rect.width > rect.height;
+    const mobile = rect.width <= 950 && rect.width > rect.height;
     this.logicalWidth = mobile ? rect.width : 1280;
     this.logicalHeight = mobile ? rect.height : 720;
 
@@ -169,7 +154,7 @@ export class PrimeCrashGame {
   getLayout() {
     const w = this.logicalWidth;
     const h = this.logicalHeight;
-    const mobile = w < 950 && w > h;
+    const mobile = w <= 950 && w > h;
 
     if (mobile) {
       const rightWidth = Math.min(Math.max(w * 0.27, 174), 230);
@@ -248,16 +233,15 @@ export class PrimeCrashGame {
       circleRadius: 60,
       squareHalf: 52,
       selectorButtons: [
-        { number: 2, label: "2", x: 1082, y: 20, width: 104, height: 104 },
-        { number: 3, label: "3", x: 1013, y: 164, width: 104, height: 104 },
-        { number: 5, label: "5", x: 1151, y: 164, width: 104, height: 104 },
-        { number: 1, label: "is prime", x: 1013, y: 308, width: 242, height: 104 },
-        { number: 7, label: "7", x: 1013, y: 452, width: 104, height: 104 },
-        { number: 11, label: "11", x: 1151, y: 452, width: 104, height: 104 },
-        { number: 13, label: "13", x: 1082, y: 596, width: 104, height: 104 },
+        ...[2,3,5,7,11,13].map((number, index) => ({
+          number, label: String(number),
+          x: 993 + (index % 2) * 141, y: 80 + Math.floor(index / 2) * 159,
+          width: 125, height: 137,
+        })),
+        { number: 1, label: "is prime", x: 993, y: 557, width: 266, height: 137 },
       ],
-      deleteButton: { x: 825, y: 8, width: 147, height: 56 },
-      undoButton: { x: 1240, y: 5, width: 35, height: 35 },
+      deleteButton: { x: 817, y: 12, width: 146, height: 48 },
+      undoButton: { x: 1216, y: 15, width: 43, height: 43 },
       controlsArea: null,
       statusArea: null,
     };
@@ -737,170 +721,7 @@ export class PrimeCrashGame {
   }
 
   draw() {
-    const ctx = this.ctx;
-    const layout = this.getLayout();
-    ctx.clearRect(0, 0, layout.width, layout.height);
-    ctx.fillStyle = COLORS.surface;
-    ctx.fillRect(0, 0, layout.width, layout.height);
-    ctx.lineWidth = layout.mobile ? 3 : 4;
-    ctx.strokeStyle = COLORS.ink;
-    ctx.fillStyle = COLORS.ink;
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "miter";
-
-    this.drawGameArea(ctx, layout);
-    this.drawSelectors(ctx, layout);
-    this.drawStatus(ctx, layout);
-
-    for (const circle of this.circles) {
-      this.drawCircle(ctx, circle, layout);
-    }
-    for (const square of this.squares) {
-      this.drawSquare(ctx, square, layout);
-    }
-    for (const score of this.scores) {
-      this.drawScore(ctx, score, layout);
-    }
-
-    if (this.countdown > 0) {
-      this.drawCenteredMessage(ctx, "Ready", layout, this.laneCenter(layout, 2));
-    } else if (this.messageTimer > 0 && this.message) {
-      this.drawCenteredMessage(ctx, this.message, layout);
-    }
-  }
-
-  drawGameArea(ctx, layout) {
-    const area = layout.gameArea;
-    const outerLineWidth = layout.mobile ? 3 : 4;
-    const innerLineWidth = layout.mobile ? 1.5 : 2;
-    const capRadius = layout.laneHeight / 2;
-    const capCenterX = area.x + area.width - capRadius;
-
-    if (this.lane) {
-      ctx.fillStyle = COLORS.active;
-      const y = area.y + layout.laneHeight * (this.lane - 1);
-      const x = area.x + area.width - Math.max(24, 40 * layout.speedScale);
-      const radius = Math.min(capRadius, layout.laneHeight / 2);
-      roundedRect(ctx, x, y, area.x + area.width - x, layout.laneHeight, radius, true, false);
-    }
-
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = outerLineWidth;
-    line(ctx, area.x, area.y, capCenterX, area.y);
-    const bottomCapCenterX = capCenterX;
-    line(ctx, area.x, area.y + area.height, bottomCapCenterX, area.y + area.height);
-
-    ctx.lineWidth = innerLineWidth;
-    for (let i = 1; i <= 3; i += 1) {
-      const y = area.y + layout.laneHeight * i;
-      line(ctx, area.x, y, capCenterX, y);
-    }
-
-    ctx.lineWidth = outerLineWidth;
-    for (let lane = 1; lane <= 4; lane += 1) {
-      const centerY = this.laneCenter(layout, lane);
-      ctx.beginPath();
-      ctx.arc(capCenterX, centerY, capRadius, -Math.PI / 2, Math.PI / 2);
-      ctx.stroke();
-    }
-  }
-
-  drawSelectors(ctx, layout) {
-    for (const button of layout.selectorButtons) {
-      ctx.fillStyle = this.catchNumber === button.number ? COLORS.active : COLORS.raised;
-      ctx.strokeStyle = COLORS.ink;
-      roundedRect(ctx, button.x, button.y, button.width, button.height, layout.mobile ? 8 : 14, true, true);
-      ctx.fillStyle = COLORS.ink;
-      const size = button.number === 1
-        ? Math.min(button.height * 0.52, button.width * 0.2)
-        : Math.min(button.height * 0.72, button.width * 0.58);
-      drawText(ctx, button.label, button.x + button.width / 2, button.y + button.height / 2, size);
-    }
-
-    ctx.fillStyle = this.deleteHover ? COLORS.active : COLORS.raised;
-    const del = layout.deleteButton;
-    ctx.lineWidth = layout.mobile ? 1.5 : 2;
-    roundedRect(ctx, del.x, del.y, del.width, del.height, layout.mobile ? 7 : 12, true, true);
-    ctx.fillStyle = COLORS.ink;
-    drawText(ctx, "delete", del.x + del.width / 2, del.y + del.height / 2, layout.mobile ? Math.min(16, del.height * 0.58) : 42);
-
-    const undo = layout.undoButton;
-    ctx.fillStyle = COLORS.raised;
-    ctx.lineWidth = layout.mobile ? 1.5 : 2;
-    roundedRect(ctx, undo.x, undo.y, undo.width, undo.height, layout.mobile ? 6 : 8, true, true);
-    ctx.fillStyle = COLORS.ink;
-    drawText(ctx, "X", undo.x + undo.width / 2, undo.y + undo.height / 2, layout.mobile ? Math.min(18, undo.height * 0.72) : 34);
-
-  }
-
-  drawStatus(ctx, layout) {
-    ctx.fillStyle = COLORS.ink;
-    if (layout.mobile) {
-      const text = `${MODE_NAMES[this.mode]}   score: ${this.totalScore}   level: ${this.level}   lives: ${this.lives}   combo: ${this.combo}`;
-      drawLeftText(ctx, text, layout.statusArea.x + 8, layout.statusArea.height / 2, Math.max(10, layout.statusArea.height * 0.34));
-      return;
-    }
-
-    drawLeftText(ctx, MODE_NAMES[this.mode], 30, 34, 42);
-    drawLeftText(
-      ctx,
-      `score: ${this.totalScore}   level: ${this.level}   lives: ${this.lives}   combo: ${this.combo}`,
-      30,
-      690,
-      42,
-    );
-  }
-
-  drawCircle(ctx, circle, layout) {
-    const x = layout.gameArea.x + circle.place;
-    const y = this.laneCenter(layout, circle.lane);
-    ctx.strokeStyle = COLORS.circle;
-    ctx.lineWidth = layout.mobile ? 3 : 4;
-    ctx.beginPath();
-    ctx.arc(x, y, layout.circleRadius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = COLORS.ink;
-    drawText(ctx, String(circle.number), x, y + layout.circleRadius * 0.03, layout.circleRadius * 0.78);
-  }
-
-  drawSquare(ctx, square, layout) {
-    const x = layout.gameArea.x + square.place;
-    const y = this.laneCenter(layout, square.lane);
-    ctx.strokeStyle = COLORS.square;
-    ctx.lineWidth = layout.mobile ? 3 : 4;
-    ctx.fillStyle = COLORS.ink;
-
-    if (square.number === 1) {
-      const width = layout.squareHalf * 3.2;
-      const height = layout.squareHalf * 2.1;
-      roundedRect(ctx, x - width / 2, y - height / 2, width, height, layout.mobile ? 6 : 10, false, true);
-      drawText(ctx, "is", x, y - height * 0.23, layout.squareHalf * 0.82);
-      drawText(ctx, "prime", x, y + height * 0.24, layout.squareHalf * 0.68);
-      return;
-    }
-
-    const size = layout.squareHalf * 2;
-    roundedRect(ctx, x - layout.squareHalf, y - layout.squareHalf, size, size, layout.mobile ? 5 : 8, false, true);
-    drawText(ctx, String(square.number), x, y, layout.squareHalf * 0.9);
-  }
-
-  drawScore(ctx, score, layout) {
-    ctx.fillStyle = COLORS.ink;
-    ctx.globalAlpha = Math.max(0, Math.min(1, score.life));
-    drawLeftText(ctx, `+${score.number}`, score.x, score.y, layout.mobile ? 18 : 32);
-    ctx.globalAlpha = 1;
-  }
-
-  drawCenteredMessage(ctx, message, layout, centerY = null) {
-    const lines = message.split("\n");
-    const fontSize = lines.length > 1
-      ? (layout.mobile ? Math.max(18, layout.gameArea.height * 0.09) : 58)
-      : (layout.mobile ? Math.max(24, layout.gameArea.height * 0.13) : 80);
-    ctx.fillStyle = COLORS.ink;
-    lines.forEach((lineText, index) => {
-      const y = (centerY ?? (layout.gameArea.y + layout.gameArea.height / 2)) + (index - (lines.length - 1) / 2) * fontSize * 1.15;
-      drawText(ctx, lineText, layout.gameArea.x + layout.gameArea.width / 2, y, fontSize);
-    });
+    render(this);
   }
 }
 
@@ -913,42 +734,3 @@ function contains(rect, point) {
   );
 }
 
-function line(ctx, x1, y1, x2, y2) {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
-
-function roundedRect(ctx, x, y, width, height, radius, fill, stroke) {
-  const r = Math.min(radius, width / 2, height / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + width - r, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
-  ctx.lineTo(x + width, y + height - r);
-  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-  ctx.lineTo(x + r, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-  if (fill) {
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.stroke();
-  }
-}
-
-function drawText(ctx, text, x, y, size) {
-  ctx.font = `${Math.max(10, size)}px Arial, Helvetica, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.fillText(text, x, y);
-}
-
-function drawLeftText(ctx, text, x, y, size) {
-  ctx.font = `${Math.max(10, size)}px Arial, Helvetica, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.fillText(text, x, y);
-}
